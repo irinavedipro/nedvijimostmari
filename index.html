@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Лариса | Недвижимость</title>
+    
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Подключение React и ReactDOM (фиксированные версии 18.2.0) -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <!-- Подключение Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-in {
+            animation: fade-in 0.3s ease-out forwards;
+        }
+        
+        body {
+            background-color: #0f172a;
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Безопасное получение зависимостей
+        const React = window.React;
+        const { useState, useEffect, useRef } = React;
+        const ReactDOM = window.ReactDOM;
+
+        // === ВСТРОЕННЫЕ ИКОНКИ (SVG) ===
+        const iconPaths = {
+            Send: <path d="m22 2-7 20-4-9-9-4Z M22 2 11 13" />,
+            FileText: <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></>,
+            CheckSquare: <><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></>,
+            MessageCircle: <path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/>,
+            Phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>,
+            ArrowRight: <><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>,
+            Star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
+            Play: <polygon points="5 3 19 12 5 21 5 3"/>,
+            Mic: <><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="23"/><line x1="8" x2="16" y1="23" y2="23"/></>,
+            AlertTriangle: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></>,
+            Calculator: <><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></>,
+            X: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+            User: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
+            Menu: <><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>,
+            CreditCard: <><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></>,
+            Baby: <><path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/></>,
+            TrendingUp: <><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></>,
+            ShieldAlert: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>,
+            Copy: <><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></>,
+            Check: <polyline points="20 6 9 17 4 12"/>,
+            Keyboard: <><rect width="20" height="16" x="2" y="4" rx="2" ry="2"/><path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/><path d="M6 12h.001"/><path d="M10 12h.001"/><path d="M14 12h.001"/><path d="M18 12h.001"/></>,
+            Link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>,
+            Sparkles: <><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 17v4"/><path d="M3 5h4"/><path d="M17 9h4"/></>,
+            Loader2: <path d="M21 12a9 9 0 1 1-6.219-8.56"/>,
+            Lightbulb: <><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></>,
+            Gavel: <><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></>,
+            MessageSquare: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
+            BookOpen: <><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>,
+            ChevronRight: <path d="m9 18 6-6-6-6"/>,
+            RefreshCw: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>,
+            Zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>,
+            Volume2: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></>,
+            Pause: <><rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/></>,
+            Bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>
+        };
+
+        const Icon = ({ name, size = 24, className = "", ...props }) => {
+            const path = iconPaths[name];
+            if (!path) return null;
+            
+            return (
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width={size}
+                    height={size}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={className}
+                    {...props}
+                >
+                    {path}
+                </svg>
+            );
+        };
+
+        // Создаем компоненты-обертки
+        const Send = (props) => <Icon name="Send" {...props} />;
+        const FileText = (props) => <Icon name="FileText" {...props} />;
+        const CheckSquare = (props) => <Icon name="CheckSquare" {...props} />;
+        const MessageCircle = (props) => <Icon name="MessageCircle" {...props} />;
+        const Phone = (props) => <Icon name="Phone" {...props} />;
+        const ArrowRight = (props) => <Icon name="ArrowRight" {...props} />;
+        const Star = (props) => <Icon name="Star" {...props} />;
+        const Play = (props) => <Icon name="Play" {...props} />;
+        const Mic = (props) => <Icon name="Mic" {...props} />;
+        const AlertTriangle = (props) => <Icon name="AlertTriangle" {...props} />;
+        const Calculator = (props) => <Icon name="Calculator" {...props} />;
+        const X = (props) => <Icon name="X" {...props} />;
+        const User = (props) => <Icon name="User" {...props} />;
+        const Menu = (props) => <Icon name="Menu" {...props} />;
+        const CreditCard = (props) => <Icon name="CreditCard" {...props} />;
+        const Baby = (props) => <Icon name="Baby" {...props} />;
+        const TrendingUp = (props) => <Icon name="TrendingUp" {...props} />;
+        const ShieldAlert = (props) => <Icon name="ShieldAlert" {...props} />;
+        const Copy = (props) => <Icon name="Copy" {...props} />;
+        const Check = (props) => <Icon name="Check" {...props} />;
+        const Keyboard = (props) => <Icon name="Keyboard" {...props} />;
+        const LinkIcon = (props) => <Icon name="Link" {...props} />;
+        const Sparkles = (props) => <Icon name="Sparkles" {...props} />;
+        const Loader2 = (props) => <Icon name="Loader2" {...props} />;
+        const Lightbulb = (props) => <Icon name="Lightbulb" {...props} />;
+        const Gavel = (props) => <Icon name="Gavel" {...props} />;
+        const MessageSquare = (props) => <Icon name="MessageSquare" {...props} />;
+        const BookOpen = (props) => <Icon name="BookOpen" {...props} />;
+        const ChevronRight = (props) => <Icon name="ChevronRight" {...props} />;
+        const RefreshCw = (props) => <Icon name="RefreshCw" {...props} />;
+        const Zap = (props) => <Icon name="Zap" {...props} />;
+        const Volume2 = (props) => <Icon name="Volume2" {...props} />;
+        const Pause = (props) => <Icon name="Pause" {...props} />;
+        const Bell = (props) => <Icon name="Bell" {...props} />;
+
+        const App = () => {
+            // === STATE ===
+            const [activeTab, setActiveTab] = useState('client');
+            const [showModal, setShowModal] = useState(false);
+            const [phone, setPhone] = useState('');
+            
+            // Ticker State
+            const [tickerMsg, setTickerMsg] = useState('');
+
+            // Knowledge Base State
+            const [readingArticle, setReadingArticle] = useState(null);
+
+            // Quiz State
+            const [showQuiz, setShowQuiz] = useState(false);
+            const [quizStep, setQuizStep] = useState(0);
+            const [quizData, setQuizData] = useState({
+                income: 0,
+                debts: 0,
+                cards: 0,
+                dependents: 0
+            });
+            const [quizResult, setQuizResult] = useState(null);
+
+            // Admin / Personal AI State
+            const [adminMode, setAdminMode] = useState('voice');
+            const [aiPersona, setAiPersona] = useState('content');
+            const [textInput, setTextInput] = useState('');
+            
+            const [isRecording, setIsRecording] = useState(false);
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [recordingTime, setRecordingTime] = useState(0);
+            const [aiResponse, setAiResponse] = useState(null);
+            const [isCopied, setIsCopied] = useState(false);
+            
+            const [dailyIdeas, setDailyIdeas] = useState([
+                { type: 'trend', text: 'ЦБ снова обсуждает ипотечные каникулы. Расскажите, кому они положены.' },
+                { type: 'pain', text: 'Клиенты боятся покупать "вторичку" из-за банкротства продавцов. Развейте миф.' },
+                { type: 'life', text: 'Покажите, как выглядит ваш типичный рабочий обед (или его отсутствие).' }
+            ]);
+
+            const articles = [
+                {
+                id: 1,
+                emoji: "👶",
+                title: "Маткапитал и доли детям",
+                desc: "Почему нельзя продать квартиру без опеки",
+                content: "Главная ошибка родителей — использовать маткапитал и 'забыть' выделить доли детям. \n\nЧерез 10 лет такую сделку может оспорить повзрослевший ребенок или прокуратура. \n\nКак делать правильно:\n1. Выделяем доли (можно минимальные).\n2. Получаем разрешение опеки на продажу.\n3. Кладем деньги от продажи детских долей на их счета."
+                },
+                {
+                id: 2,
+                emoji: "💍",
+                title: "Развод и ипотека",
+                desc: "Кто платит, если семья распалась?",
+                content: "Банку всё равно, что вы развелись. Вы остаетесь созаемщиками. \n\nЕсли бывший муж перестанет платить, долг спишут с вас. \n\nВыхода три:\n1. Продать квартиру и закрыть долг.\n2. Один выкупает долю другого (через рефинансирование).\n3. Брачный договор (лучше делать ДО ипотеки)."
+                },
+                {
+                id: 3,
+                emoji: "🔨",
+                title: "Перепланировка: что нельзя?",
+                desc: "За что заставят вернуть стены",
+                content: "Категорическое НЕТ:\n❌ Объединять балкон с комнатой (выносить батарею).\n❌ Расширять санузел за счет кухни или комнаты.\n❌ Сносить несущие стены.\n\nТакую квартиру банк не возьмет в залог, а соседи могут засудить."
+                }
+            ];
+
+            // === EFFECTS ===
+            
+            // Ticker Effect (Modified: Continuous rotation)
+            useEffect(() => {
+                const messages = [
+                "🔥 Светлана только что получила одобрение (ВТБ)",
+                "📄 Олег скачал гайд «Ипотека 2026»",
+                "✅ Семья Ивановых закрыла сделку!",
+                "👀 Кто-то сейчас проходит тест на ипотеку..."
+                ];
+                
+                // Initialize
+                setTickerMsg(messages[0]);
+                
+                const interval = setInterval(() => {
+                    const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+                    setTickerMsg(randomMsg);
+                }, 5000); // Change every 5s
+
+                return () => clearInterval(interval);
+            }, []);
+
+            // === HANDLERS ===
+            const handleQuizOption = (key, value) => {
+                setQuizData(prev => ({ ...prev, [key]: value }));
+                if (quizStep < 3) setQuizStep(prev => prev + 1);
+                else calculateResult({ ...quizData, [key]: value });
+            };
+
+            const calculateResult = (data) => {
+                const cardLoad = data.cards * 0.05; 
+                const totalLoad = data.debts + cardLoad;
+                const realIncome = data.income;
+                const subsistence = data.dependents * 15000;
+                const freeMoney = realIncome - totalLoad - subsistence;
+                const dti = (totalLoad / realIncome) * 100;
+
+                if (dti > 50 || freeMoney < 20000) setQuizResult('risk');
+                else if (dti > 30) setQuizResult('medium');
+                else setQuizResult('ok');
+            };
+
+            const resetQuiz = () => {
+                setShowQuiz(false);
+                setQuizStep(0);
+                setQuizResult(null);
+                setQuizData({ income: 0, debts: 0, cards: 0, dependents: 0 });
+            };
+
+            // AI Logic
+            const generateResponse = (customPrompt = null) => {
+                setIsProcessing(true);
+                setAiResponse(null);
+                const effectivePersona = customPrompt ? 'content' : aiPersona;
+
+                setTimeout(() => {
+                setIsProcessing(false);
+                
+                if (customPrompt) {
+                    setAiResponse({
+                    type: 'post',
+                    title: "🚀 Пост по вашей идее",
+                    content: `Тема: ${customPrompt}\n\nВот черновик:\n\n"Слышали новость? ${customPrompt.split('.')[0]}...\n\nМногие думают, что это коснется только льготников, но на самом деле нюансы есть для всех. Давайте разберем три главных момента..."`,
+                    footer: "#разбор #мнениеюриста"
+                    });
+                } else if (effectivePersona === 'content') {
+                    setAiResponse({
+                    type: 'post',
+                    title: "✍️ Готовый пост для ТГ",
+                    content: "Сегодня была клиентка. Доход 150 000 руб., ипотеку не дают. Почему? У неё 3 кредитки 'на всякий случай'. Для банка это минус 15 000 руб. из зарплаты! \n\nЗакрыли карты -> через 3 дня получили одобрение. Не идите в банк, пока не проверите свою кредитную историю!",
+                    footer: "#ипотека2026 #ошибкизаемщика"
+                    });
+                } else if (effectivePersona === 'ideas') {
+                    const newIdeas = [
+                    { type: 'trend', text: 'Сравните платеж за аренду и ипотеку сейчас.' },
+                    { type: 'pain', text: 'Как проверить продавца на банкротство самостоятельно?' },
+                    { type: 'life', text: 'Ваша самая сложная сделка за месяц.' }
+                    ];
+                    setDailyIdeas(newIdeas);
+                    setAiResponse(null);
+                }
+                setTextInput('');
+                }, 1500);
+            };
+
+            const toggleRecording = () => {
+                if (isRecording) {
+                setIsRecording(false);
+                generateResponse();
+                } else {
+                setIsRecording(true);
+                setAiResponse(null);
+                setRecordingTime(0);
+                }
+            };
+
+            useEffect(() => {
+                let interval;
+                if (isRecording) {
+                interval = setInterval(() => setRecordingTime(prev => prev + 1), 1000);
+                }
+                return () => clearInterval(interval);
+            }, [isRecording]);
+
+            const copyToClipboard = () => {
+                setIsCopied(true);
+                setTimeout(() => setIsCopied(false), 2000);
+            };
+
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 font-sans text-slate-800 flex justify-center">
+                
+                {/* Mobile Frame Container */}
+                <div className="w-full max-w-[430px] bg-white min-h-screen shadow-2xl relative overflow-hidden flex flex-col">
+                    
+                    {/* MODE SWITCHER (DEMO ONLY) */}
+                    <div className="absolute top-4 right-4 z-50 flex bg-white/90 backdrop-blur rounded-full p-1 shadow-md border border-slate-200">
+                    <button onClick={() => setActiveTab('client')} className={`px-3 py-1.5 text-[10px] font-bold rounded-full transition-all ${activeTab === 'client' ? 'bg-slate-900 text-white' : 'text-slate-500'}`}>КЛИЕНТ</button>
+                    <button onClick={() => setActiveTab('admin')} className={`px-3 py-1.5 text-[10px] font-bold rounded-full transition-all ${activeTab === 'admin' ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}>ЛАРИСА AI</button>
+                    </div>
+
+                    {activeTab === 'client' ? (
+                    // ==============================
+                    // CLIENT VIEW
+                    // ==============================
+                    <div className="flex-1 flex flex-col bg-slate-50 overflow-y-auto pb-20">
+                        
+                        {/* Hero Header */}
+                        <div className="bg-slate-900 text-white pt-12 pb-8 px-6 rounded-b-[40px] shadow-xl relative z-10">
+                        
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-full border-2 border-white/20 bg-slate-800 overflow-hidden relative">
+                                <img src="/api/placeholder/100/100" alt="Larisa" className="w-full h-full object-cover" />
+                                <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-slate-900"></div>
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-lg leading-tight">Лариса | Недвижимость</h1>
+                                <div className="flex items-center gap-1">
+                                <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
+                                <p className="text-[10px] text-green-400 font-bold uppercase tracking-wider">Сейчас онлайн</p>
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+
+                        {/* SOCIAL PROOF WIDGET (REPLACED VOICE) */}
+                        <div className="bg-slate-800/60 backdrop-blur rounded-2xl p-4 mb-6 flex items-center gap-3 border border-slate-700/50 animate-in fade-in">
+                            <div className="w-10 h-10 bg-slate-700/50 rounded-full flex items-center justify-center flex-shrink-0">
+                                <Bell size={20} className="text-rose-400 animate-bounce" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Сейчас происходит</p>
+                                <p className="text-sm font-medium text-white transition-all duration-300">
+                                    {tickerMsg || "Загрузка данных..."}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <h2 className="text-2xl font-bold mb-2"><span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-orange-400">Отказ в ипотеке?</span><br/>Проверь себя.</h2>
+                        <p className="text-slate-400 text-sm mb-6 max-w-[90%]">Узнай свой реальный «кредитный вес» до подачи заявки в банк.</p>
+                        
+                        <button onClick={() => setShowQuiz(true)} className="w-full bg-white text-slate-900 font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:scale-[1.02] transition-transform relative overflow-hidden group">
+                            <div className="absolute inset-0 bg-gradient-to-r from-rose-100 to-indigo-100 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                            <div className="relative flex items-center gap-2">
+                            <Calculator className="text-rose-500" size={20} /> Рассчитать шансы
+                            </div>
+                        </button>
+                        </div>
+
+                        {/* Knowledge Base Section */}
+                        <div className="px-5 pt-8">
+                        <h3 className="font-bold text-slate-900 text-sm uppercase tracking-wide opacity-60 ml-1 mb-4 flex items-center gap-2">
+                            <BookOpen size={16} /> Шпаргалки для вас
+                        </h3>
+                        
+                        <div className="space-y-3">
+                            {articles.map((article) => (
+                            <div 
+                                key={article.id}
+                                onClick={() => setReadingArticle(article)}
+                                className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 active:scale-[0.98] transition-transform cursor-pointer hover:border-indigo-200"
+                            >
+                                <div className="text-2xl">{article.emoji}</div>
+                                <div className="flex-1">
+                                <h4 className="font-bold text-slate-900 text-sm">{article.title}</h4>
+                                <p className="text-xs text-slate-500 line-clamp-1">{article.desc}</p>
+                                </div>
+                                <ChevronRight size={16} className="text-slate-300" />
+                            </div>
+                            ))}
+                        </div>
+                        </div>
+
+                        {/* Magnets Section */}
+                        <div className="px-5 pt-8 pb-4">
+                        <h3 className="font-bold text-slate-900 text-sm uppercase tracking-wide opacity-60 ml-1 mb-4">Файлы бесплатно</h3>
+                        <div onClick={() => { setShowModal(true); setPhone(''); }} className="bg-indigo-600 p-5 rounded-2xl shadow-lg shadow-indigo-200 flex items-center gap-4 text-white active:scale-[0.98] transition-transform">
+                            <CheckSquare size={24} />
+                            <div className="flex-1">
+                            <h4 className="font-bold text-sm">Чек-лист проверки квартиры</h4>
+                            <p className="text-xs text-indigo-200">15 рисков вторички</p>
+                            </div>
+                        </div>
+                        </div>
+
+                    </div>
+                    ) : (
+                    // ==============================
+                    // ADMIN VIEW (Personal AI)
+                    // ==============================
+                    <div className="flex-1 flex flex-col bg-slate-900 text-white relative">
+                        
+                        {/* AI Header */}
+                        <div className="pt-12 px-6 pb-2">
+                        <h1 className="text-xl font-bold mb-1 flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                            Личный ИИ-Ассистент
+                        </h1>
+                        </div>
+
+                        {/* PROACTIVE SUGGESTIONS (New Feature) */}
+                        {!aiResponse && !isRecording && !isProcessing && (
+                        <div className="px-6 py-4 animate-in slide-in-from-right duration-500">
+                            <div className="flex justify-between items-end mb-3">
+                            <h2 className="text-sm font-bold text-indigo-300 flex items-center gap-2">
+                                <Zap size={16} /> Идеи на сегодня
+                            </h2>
+                            <button onClick={() => generateResponse(null)} className="text-xs text-slate-500 flex items-center gap-1 hover:text-white">
+                                <RefreshCw size={12} /> Обновить
+                            </button>
+                            </div>
+                            
+                            <div className="space-y-3">
+                            {dailyIdeas.map((idea, idx) => (
+                                <button 
+                                key={idx}
+                                onClick={() => generateResponse(idea.text)}
+                                className="w-full text-left p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-indigo-500 hover:bg-slate-700 transition-all group"
+                                >
+                                <div className="flex items-start gap-3">
+                                    <div className={`mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 ${idea.type === 'trend' ? 'bg-rose-500' : idea.type === 'pain' ? 'bg-amber-500' : 'bg-blue-500'}`} />
+                                    <div>
+                                    <p className="text-xs text-slate-300 leading-snug group-hover:text-white transition-colors">
+                                        {idea.text}
+                                    </p>
+                                    <span className="text-[10px] text-slate-500 font-bold uppercase mt-1 block">
+                                        {idea.type === 'trend' ? 'Тренд' : idea.type === 'pain' ? 'Боль клиента' : 'Лайфстайл'}
+                                    </span>
+                                    </div>
+                                </div>
+                                </button>
+                            ))}
+                            </div>
+                        </div>
+                        )}
+
+                        {/* Main AI Tool Area */}
+                        <div className="flex-1 bg-slate-800 rounded-t-[40px] p-6 flex flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.3)] border-t border-slate-700/50 mt-auto">
+                        
+                        {/* Tool Switcher */}
+                        {!aiResponse && !isRecording && !isProcessing && (
+                            <div className="flex bg-slate-900/50 p-1 rounded-2xl mb-6 mx-auto w-full max-w-[280px]">
+                            <button onClick={() => setAdminMode('voice')} className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all ${adminMode === 'voice' ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}><Mic size={14} /> Голос</button>
+                            <button onClick={() => setAdminMode('text')} className={`flex-1 py-2 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all ${adminMode === 'text' ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}><Keyboard size={14} /> Текст</button>
+                            </div>
+                        )}
+
+                        {/* CONTENT AREA */}
+                        <div className="flex-1 flex flex-col relative">
+                            {isProcessing ? (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center animate-in fade-in">
+                                <div className="w-16 h-16 rounded-full border-4 border-indigo-500/30 border-t-indigo-500 animate-spin mb-4" />
+                                <p className="text-indigo-300 font-medium animate-pulse">ИИ пишет пост...</p>
+                            </div>
+                            ) : aiResponse ? (
+                            <div className="w-full h-full flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-indigo-400 font-bold text-sm uppercase tracking-wider flex items-center gap-2"><Sparkles size={16} /> {aiResponse.title}</h3>
+                                <button onClick={() => setAiResponse(null)} className="text-xs text-slate-500 hover:text-white px-3 py-1 bg-slate-700 rounded-full">Закрыть</button>
+                                </div>
+                                <div className="bg-slate-700/50 rounded-2xl p-5 border border-slate-600 flex-1 overflow-y-auto mb-4">
+                                <p className="text-slate-200 text-sm whitespace-pre-wrap leading-relaxed font-medium">{aiResponse.content}</p>
+                                <p className="text-slate-400 text-xs mt-6 pt-4 border-t border-slate-600 italic">{aiResponse.footer}</p>
+                                </div>
+                                <button onClick={copyToClipboard} className={`w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg ${isCopied ? 'bg-green-600 text-white' : 'bg-white text-slate-900 hover:bg-slate-200'}`}>
+                                {isCopied ? <Check size={20} /> : <Copy size={20} />} {isCopied ? 'Скопировано!' : 'Копировать'}
+                                </button>
+                            </div>
+                            ) : (
+                            <div className="h-full flex flex-col">
+                                {adminMode === 'voice' ? (
+                                <div className="flex-1 flex flex-col items-center justify-center -mt-6">
+                                    <div className="relative">
+                                    {isRecording && <div className="absolute inset-0 bg-rose-500 rounded-full animate-ping opacity-50"></div>}
+                                    <button onClick={toggleRecording} className={`relative z-10 w-24 h-24 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 ${isRecording ? 'bg-slate-700 scale-110 border-4 border-white' : 'bg-rose-500 hover:shadow-rose-500/50'}`}>
+                                        {isRecording ? <div className="w-8 h-8 bg-white rounded-md" /> : <Mic size={40} className="text-white" />}
+                                    </button>
+                                    </div>
+                                    {isRecording && <div className="mt-6 font-mono text-2xl text-white font-bold tracking-widest opacity-80">{formatTime(recordingTime)}</div>}
+                                    {!isRecording && <p className="mt-6 text-xs text-slate-400">Нажмите, чтобы создать контент голосом</p>}
+                                </div>
+                                ) : (
+                                <div className="flex-1 flex flex-col animate-in fade-in">
+                                    <div className="flex-1 bg-slate-900/50 rounded-2xl border border-slate-700 p-4 mb-4 relative group focus-within:border-slate-500 transition-colors">
+                                    <textarea value={textInput} onChange={(e) => setTextInput(e.target.value)} placeholder="Опишите ситуацию..." className="w-full h-full bg-transparent border-none focus:outline-none text-white placeholder-slate-600 resize-none text-sm leading-relaxed" />
+                                    </div>
+                                    <button onClick={() => generateResponse(textInput)} disabled={!textInput.trim()} className={`w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg text-white ${textInput.trim() ? 'bg-indigo-600' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}>
+                                    <Sparkles size={20} /> Создать
+                                    </button>
+                                </div>
+                                )}
+                            </div>
+                            )}
+                        </div>
+                        </div>
+                    </div>
+                    )}
+
+                    {/* --- MODALS --- */}
+
+                    {/* ARTICLE READER MODAL */}
+                    {readingArticle && (
+                    <div className="absolute inset-0 z-50 bg-white flex flex-col animate-in slide-in-from-right duration-300">
+                        <div className="p-4 border-b border-slate-100 flex items-center gap-4 sticky top-0 bg-white z-10">
+                            <button onClick={() => setReadingArticle(null)} className="p-2 bg-slate-100 rounded-full hover:bg-slate-200">
+                            <ArrowRight size={20} className="rotate-180 text-slate-600" />
+                            </button>
+                            <h3 className="font-bold text-sm">База знаний</h3>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-6">
+                            <div className="text-4xl mb-4">{readingArticle.emoji}</div>
+                            <h1 className="text-2xl font-bold mb-2 text-slate-900">{readingArticle.title}</h1>
+                            <p className="text-lg text-slate-500 mb-8 font-medium leading-tight">{readingArticle.desc}</p>
+                            <div className="prose prose-slate prose-sm">
+                            <p className="whitespace-pre-wrap leading-relaxed text-slate-700">{readingArticle.content}</p>
+                            </div>
+                            <div className="mt-8 p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                            <p className="text-xs text-indigo-800 font-bold mb-2 uppercase">Совет Юриста</p>
+                            <p className="text-sm text-indigo-900">Каждая ситуация индивидуальна. Если у вас похожий случай, лучше обсудить детали лично.</p>
+                            <button onClick={() => { setReadingArticle(null); setShowModal(true); setPhone(''); }} className="mt-3 w-full py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold">Записаться на разбор</button>
+                            </div>
+                        </div>
+                    </div>
+                    )}
+
+                    {/* QUIZ MODAL */}
+                    {showQuiz && (
+                    <div className="absolute inset-0 z-40 bg-white flex flex-col animate-in slide-in-from-bottom-full duration-300">
+                        <div className="flex-1 overflow-y-auto">
+                        <div className="p-6 flex justify-between items-center bg-slate-50">
+                            <div><span className="text-xs font-bold text-rose-500 uppercase tracking-wider">Вопрос {quizStep + 1} из 4</span><div className="flex gap-1 mt-2">{[0,1,2,3].map(i => (<div key={i} className={`h-1 w-8 rounded-full ${i <= quizStep ? 'bg-rose-500' : 'bg-slate-200'}`} />))}</div></div>
+                            <button onClick={resetQuiz} className="p-2 bg-white rounded-full shadow-sm text-slate-400"><X size={20} /></button>
+                        </div>
+
+                        {!quizResult ? (
+                            <div className="p-6">
+                            {quizStep === 0 && (
+                                <div className="animate-in fade-in">
+                                <h3 className="text-2xl font-bold mb-6">Ваш реальный доход в месяц?</h3>
+                                {[50000, 100000, 150000, 250000].map((val) => (
+                                    <button key={val} onClick={() => handleQuizOption('income', val)} className="w-full text-left p-4 mb-3 rounded-xl border border-slate-200 font-medium text-lg hover:border-rose-500 hover:bg-rose-50 transition-colors">{val === 250000 ? 'Более 250 000 руб.' : `Около ${val.toLocaleString()} руб.`}</button>
+                                ))}
+                                </div>
+                            )}
+                            {quizStep === 1 && (
+                                <div className="animate-in fade-in">
+                                <h3 className="text-2xl font-bold mb-6">Платежи по кредитам сейчас?</h3>
+                                {[0, 15000, 30000, 60000].map((val) => (
+                                    <button key={val} onClick={() => handleQuizOption('debts', val)} className="w-full text-left p-4 mb-3 rounded-xl border border-slate-200 font-medium text-lg hover:border-rose-500 hover:bg-rose-50 transition-colors">{val === 0 ? 'Кредитов нет' : `Плачу ${val.toLocaleString()} руб.`}</button>
+                                ))}
+                                </div>
+                            )}
+                            {quizStep === 2 && (
+                                <div className="animate-in fade-in">
+                                <h3 className="text-2xl font-bold mb-2">Лимиты кредитных карт?</h3>
+                                <p className="text-sm text-rose-500 font-medium bg-rose-50 p-3 rounded-lg mb-6 flex gap-2"><AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />Важно: Считайте даже те карты, которыми не пользуетесь!</p>
+                                {[0, 100000, 300000, 500000].map((val) => (
+                                    <button key={val} onClick={() => handleQuizOption('cards', val)} className="w-full text-left p-4 mb-3 rounded-xl border border-slate-200 font-medium text-lg hover:border-rose-500 hover:bg-rose-50 transition-colors">{val === 0 ? 'Нет кредиток' : `Лимит ~${val.toLocaleString()} руб.`}</button>
+                                ))}
+                                </div>
+                            )}
+                            {quizStep === 3 && (
+                                <div className="animate-in fade-in">
+                                <h3 className="text-2xl font-bold mb-6">Сколько детей до 18 лет?</h3>
+                                {[0, 1, 2, 3].map((val) => (
+                                    <button key={val} onClick={() => handleQuizOption('dependents', val)} className="w-full text-left p-4 mb-3 rounded-xl border border-slate-200 font-medium text-lg hover:border-rose-500 hover:bg-rose-50 transition-colors">{val === 0 ? 'Нет детей' : `${val} ребенок(а)`}</button>
+                                ))}
+                                </div>
+                            )}
+                            </div>
+                        ) : (
+                            <div className="p-6 text-center animate-in zoom-in-95 duration-300">
+                            <div className="mb-6 flex justify-center">
+                                {quizResult === 'ok' && <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center"><Check size={48} /></div>}
+                                {quizResult === 'medium' && <div className="w-24 h-24 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center"><AlertTriangle size={48} /></div>}
+                                {quizResult === 'risk' && <div className="w-24 h-24 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center"><ShieldAlert size={48} /></div>}
+                            </div>
+                            <h2 className="text-3xl font-bold mb-2 text-slate-900">{quizResult === 'ok' ? 'Вы проходите!' : quizResult === 'medium' ? 'Есть риск отказа' : 'Стоп! Высокий риск'}</h2>
+                            <p className="text-slate-600 mb-8 leading-relaxed">
+                                {quizResult === 'ok' ? 'Ваша долговая нагрузка в норме. Можно подавать заявку.' : quizResult === 'medium' ? 'Банк посчитает вашу нагрузку предельной. Нужен созаемщик.' : 'Ваш показатель ПДН выше 50%. Банки откажут. Нужно закрывать пустые кредитки.'}
+                            </p>
+                            <form className="w-full" onSubmit={(e) => { e.preventDefault(); alert("Заявка отправлена!"); resetQuiz(); }}>
+                                <input type="tel" placeholder="+7 (999) 000-00-00" className="w-full bg-slate-100 border-none rounded-xl py-4 px-4 mb-3 focus:ring-2 focus:ring-rose-500 text-lg" required />
+                                <button className="w-full bg-rose-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-rose-200">Получить стратегию одобрения</button>
+                            </form>
+                            </div>
+                        )}
+                        </div>
+                    </div>
+                    )}
+
+                    {/* LEAD MAGNET MODAL */}
+                    {showModal && (
+                    <div className="absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end">
+                        <div className="w-full bg-white rounded-t-[30px] p-6 animate-in slide-in-from-bottom duration-300">
+                        <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-6" />
+                        <h3 className="text-xl font-bold mb-2">Куда прислать файл?</h3>
+                        <input type="tel" placeholder="WhatsApp / Telegram" className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 mb-4 text-lg" />
+                        <button onClick={() => setShowModal(false)} className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg mb-3">Отправить</button>
+                        <button onClick={() => setShowModal(false)} className="w-full text-slate-400 py-2">Отмена</button>
+                        </div>
+                    </div>
+                    )}
+
+                </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
